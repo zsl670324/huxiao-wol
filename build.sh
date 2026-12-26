@@ -1,4 +1,4 @@
-set -e
+set -ex
 # v1.2 Compose build entry (local or GitHub Actions).
 # Icons/logo PNGs travel as base64 tarball for text-only push; restore if absent.
 APP=$(cd "$(dirname "$0")" && pwd)
@@ -26,7 +26,7 @@ else
   GRADLE=/tmp/gradle-8.14.3/bin/gradle
 fi
 if [ -d "$HOME/jdk17" ]; then export JAVA_HOME=$HOME/jdk17 PATH=$HOME/jdk17/bin:$PATH; fi
-"$GRADLE" assembleRelease --no-daemon
+"$GRADLE" assembleRelease --no-daemon --stacktrace
 APK=app/build/outputs/apk/release/app-release.apk
 if [ -n "$APK_OUT" ]; then OUT=$APK_OUT;
 elif [ -n "$GITHUB_WORKSPACE" ]; then OUT=$GITHUB_WORKSPACE/huxiao-wol.apk;
