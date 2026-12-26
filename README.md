@@ -17,6 +17,6 @@
 PC 需 BIOS/网卡开启 Wake on LAN。
 
 ## 构建
-Compose + Material3 + io.github.kyant0:backdrop:2.0.0，Gradle 8.14.3 / AGP 8.13.2 / Kotlin 2.3.21，compileSdk 36。
-本地或 CI：bash build.sh（自动还原图标、装 SDK36、下载 Gradle）；GitHub Actions push main 自动云构建，artifact huxiao-wol-apk。
+Compose + Material3 + io.github.kyant0:backdrop:2.0.0，Gradle 8.14.3 / AGP 8.13.2 / Kotlin 2.2.21，compileSdk 37。
+本地或 CI：bash build.sh（自动还原图标、装 SDK37、下载 Gradle）；GitHub Actions push main 自动云构建，artifact huxiao-wol-apk。
 debug 签名。
