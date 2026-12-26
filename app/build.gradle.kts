@@ -6,7 +6,7 @@ plugins {
 
 android {
     namespace = "cc.huxiao.wol"
-    compileSdk = 36
+    compileSdk = 37
 
     defaultConfig {
         applicationId = "cc.huxiao.wol"
