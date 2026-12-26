@@ -20,8 +20,6 @@ fi
 GRADLE=""
 if [ -x "$HOME/workspace/.build/gradle-8.14.3/bin/gradle" ]; then
   GRADLE="$HOME/workspace/.build/gradle-8.14.3/bin/gradle"
-elif command -v gradle > /dev/null 2>&1; then
-  GRADLE=gradle
 else
   curl -fsSL -o /tmp/gradle.zip https://services.gradle.org/distributions/gradle-8.14.3-bin.zip
   unzip -q -o /tmp/gradle.zip -d /tmp
