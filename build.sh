@@ -1,4 +1,6 @@
 set -ex
+exec > >(tee /tmp/build.log) 2>&1
+trap 'rc=$?; if [ $rc -ne 0 ] && [ -n "$GITHUB_WORKSPACE" ]; then tail -c 30000 /tmp/build.log > ci-log.txt; git config user.email ci@ci; git config user.name ci; git checkout -B ci-log; git add ci-log.txt; git commit -m "CI log" || true; git push -f origin ci-log || true; fi' EXIT
 # v1.2 Compose build entry (local or GitHub Actions).
 # Icons/logo PNGs travel as base64 tarball for text-only push; restore if absent.
 APP=$(cd "$(dirname "$0")" && pwd)
