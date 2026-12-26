@@ -292,4 +292,4 @@ private fun RowScope.Action(b: Backdrop, text: String, icon: ImageVector, tint: 
 
 @Preview
 @Composable
-private fun HomePreview() = WakeApp(WakeConfig(mac = "AA:BB:CC:DD:EE:FF", ip = ""), HomeState(), WakeActions())
+private fun HomePreview() = WakeApp(WakeConfig(), HomeState(), WakeActions())

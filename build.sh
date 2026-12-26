@@ -12,9 +12,9 @@ SDK=${ANDROID_HOME:-$HOME/android-sdk}
 export ANDROID_HOME=$SDK
 echo "sdk.dir=$SDK" > local.properties
 # compileSdk 36 platform (CI runner may only preinstall older)
-if [ ! -f "$SDK/platforms/android-37/android.jar" ]; then
+if [ ! -f "$SDK/platforms/android-36/android.jar" ]; then
   yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
-  "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;36.0.0"
+  "$SDK/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
 fi
 # Gradle 8.14.3 (download if not on PATH / local cache)
 GRADLE=""
