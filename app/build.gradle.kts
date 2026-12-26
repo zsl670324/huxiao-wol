@@ -15,14 +15,14 @@ val keystoreProps = Properties().apply {
 
 android {
     namespace = "cc.huxiao.wol"
-    compileSdk = 36
+    compileSdk = 34
 
     defaultConfig {
         applicationId = "cc.huxiao.wol"
         minSdk = 26
-        targetSdk = 36
-        versionCode = 4
-        versionName = "1.3"
+        targetSdk = 34
+        versionCode = 8
+        versionName = "1.7"
     }
 
     buildFeatures {

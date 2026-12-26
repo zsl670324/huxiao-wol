@@ -2,6 +2,7 @@ package cc.huxiao.wol
 
 import android.os.Bundle
 import androidx.activity.ComponentActivity
+import androidx.activity.enableEdgeToEdge
 import androidx.activity.compose.setContent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -27,7 +28,9 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        enableEdgeToEdge() // let Compose receive real WindowInsets (status/nav/cutout)
         config = WakeLogic.load(this)
+        WakeLogic.init(this)
         log("就绪。远程使用请先打开手机 Tailscale。")
         setContent {
             WakeApp(config, home, WakeActions(
@@ -51,9 +54,13 @@ class MainActivity : ComponentActivity() {
         runOnUiThread { home = home.copy(logs = (home.logs + LogEntry(time, msg, level)).takeLast(100)) }
     }
 
+    @Volatile private var wakeGen = 0 // generation counter: a new wake click cancels the old polling loop
+
     private fun wake(channel: WakeChannel) {
         val c = config
         if (c.mac.isBlank()) { log("请先在配置管理填写 PC MAC。", Level.Error); return }
+        wakeGen++
+        val gen = wakeGen
         home = home.copy(wake = WakeState.Waking, path = channel,
             openWrt = Link.Checking, pc = if (c.ip.isBlank()) home.pc else Link.Checking)
         exec.execute {
@@ -67,19 +74,61 @@ class MainActivity : ComponentActivity() {
             } catch (e: Exception) {
                 log("失败：${e.message}", Level.Error)
             }
-            val reachable = WakeLogic.openWrtReachable(c)
-            val online = WakeLogic.probe(c, ::log)
-            runOnUiThread {
-                home = home.copy(
-                    wake = if (ok || online == true) WakeState.Success else WakeState.Failed,
-                    openWrt = if (reachable) Link.Ok else Link.Fail,
-                    tailscale = if (reachable) Link.Ok else home.tailscale,
-                    pc = when (online) { true -> Link.Ok; false -> Link.Fail; null -> home.pc },
-                    lastResult = SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date()) +
-                        if (ok) " 已触发" else " 未确认"
-                )
+            if (ok && c.ip.isNotBlank()) {
+                // Wake packet was sent — poll until the PC really comes up (or timeout).
+                val result = pollUntilOnline(gen, c.ip, ::log)
+                if (wakeGen != gen) return@execute // superseded by a newer click
+                val reachable = WakeLogic.openWrtReachable(c, ::log)
+                runOnUiThread {
+                    home = home.copy(
+                        wake = if (result == true) WakeState.Success else WakeState.Failed,
+                        openWrt = if (reachable) Link.Ok else Link.Fail,
+                        tailscale = if (reachable) Link.Ok else home.tailscale,
+                        pc = when (result) { true -> Link.Ok; false -> Link.Fail; null -> Link.Unknown },
+                        lastResult = SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date()) +
+                            if (result == true) " 已上线" else " 超时未上线"
+                    )
+                }
+            } else {
+                val reachable = WakeLogic.openWrtReachable(c, ::log)
+                val online = WakeLogic.probe(c, ::log)
+                runOnUiThread {
+                    home = home.copy(
+                        wake = if (ok || online == true) WakeState.Success else WakeState.Failed,
+                        openWrt = if (reachable) Link.Ok else Link.Fail,
+                        tailscale = if (reachable) Link.Ok else home.tailscale,
+                        pc = when (online) { true -> Link.Ok; false -> Link.Fail; null -> Link.Unknown },
+                        lastResult = SimpleDateFormat("MM-dd HH:mm", Locale.getDefault()).format(Date()) +
+                            if (ok) " 已触发" else " 未确认"
+                    )
+                }
             }
         }
+    }
+
+    /**
+     * Post-wake polling: up to 3 minutes, every 5 seconds, using the same
+     * anti-false-positive single-round TCP verification. Returns as soon as the
+     * PC is confirmed online; cancelled immediately when a newer wake starts
+     * (wakeGen check — never stacks multiple loops, never blocks the UI thread).
+     */
+    private fun pollUntilOnline(gen: Int, ip: String, log: (String) -> Unit): Boolean? {
+        val start = System.currentTimeMillis()
+        val deadline = start + 180_000
+        log("唤醒包已发出，开始轮询 PC 上线状态（最长 3 分钟，每 5 秒一次）…")
+        while (System.currentTimeMillis() < deadline) {
+            if (wakeGen != gen) { log("检测到新的唤醒请求，本轮轮询已取消。"); return null }
+            val r = WakeLogic.probeQuick(ip, log)
+            if (r == true) return true
+            val waited = (System.currentTimeMillis() - start) / 1000
+            runOnUiThread {
+                home = home.copy(lastResult = "唤醒中/等待 PC 上线…（已等待 ${waited} 秒）")
+            }
+            try { Thread.sleep(5000) } catch (e: InterruptedException) { return null }
+        }
+        log("唤醒超时：已等待 180 秒仍未检测到 PC 上线。可能原因：PC 开机较慢（继续手动探测确认）/" +
+            "BIOS 或网卡 Wake-on-LAN 未开启 / 魔术包未送达。", Level.Error)
+        return false
     }
 
     private fun probeOnly() {
@@ -87,7 +136,7 @@ class MainActivity : ComponentActivity() {
         home = home.copy(openWrt = Link.Checking,
             pc = if (c.ip.isBlank()) home.pc else Link.Checking)
         exec.execute {
-            val reachable = WakeLogic.openWrtReachable(c)
+            val reachable = WakeLogic.openWrtReachable(c, ::log)
             log(if (reachable) "OpenWrt 可达 ✓ ${c.host}" else "OpenWrt 不可达（确认 Tailscale 已开）",
                 if (reachable) Level.Ok else Level.Error)
             val online = WakeLogic.probe(c, ::log)
@@ -95,7 +144,7 @@ class MainActivity : ComponentActivity() {
                 home = home.copy(
                     openWrt = if (reachable) Link.Ok else Link.Fail,
                     tailscale = if (reachable) Link.Ok else Link.Fail,
-                    pc = when (online) { true -> Link.Ok; false -> Link.Fail; null -> home.pc }
+                    pc = when (online) { true -> Link.Ok; false -> Link.Fail; null -> Link.Unknown }
                 )
             }
         }

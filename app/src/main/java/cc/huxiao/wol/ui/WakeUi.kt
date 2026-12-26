@@ -93,7 +93,9 @@ internal fun Txt(text: String, size: Int = 14, color: Color = LocalP.current.tex
 
 @Composable
 internal fun Page(content: @Composable ColumnScope.() -> Unit) = Column(
-    Modifier.fillMaxSize().systemBarsPadding().imePadding()
+    // safeDrawing = statusBars + navigationBars (gesture nav included) + displayCutout
+    // + IME, unioned correctly — no hardcoded bar heights, consistent on every page.
+    Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing)
         .verticalScroll(rememberScrollState()).padding(16.dp),
     verticalArrangement = Arrangement.spacedBy(14.dp), content = content
 )
