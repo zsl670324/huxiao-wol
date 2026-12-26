@@ -142,7 +142,7 @@ private fun Home(b: Backdrop, c: WakeConfig, s: HomeState, a: WakeActions, openS
     Row(verticalAlignment = Alignment.CenterVertically) {
         Image(painterResource(R.drawable.logo_tiger), null, Modifier.size(60.dp))
         Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
-            Txt("虎啸唤醒", 24, bold = true)
+            Txt("一键唤醒", 24, bold = true)
             Txt("远程唤醒 PC · 隧道优先", 12, p.sub)
         }
         Txt("● " + s.tailscale.text("隧道已连接", "隧道未连接"), 12, s.tailscale.color(),
