@@ -40,7 +40,7 @@ tasks.withType<com.android.build.gradle.internal.tasks.CheckAarMetadataTask>().c
 dependencies {
     implementation(platform("androidx.compose:compose-bom:2026.06.01"))
     implementation("androidx.compose.material3:material3")
-    implementation("androidx.compose.material:material-icons-extended:1.7.8")
+    implementation("androidx.compose.material:material-icons-extended")
     implementation("androidx.activity:activity-compose:1.10.1")
     implementation("androidx.core:core-ktx:1.16.0")
     // Liquid glass (user UI kit v3)
