@@ -16,11 +16,33 @@ jobs:
         run: |
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses > /dev/null || true
           $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "platforms;android-36" "build-tools;36.0.0"
+      - name: Decode keystore from secrets
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          KEYSTORE_STOREPASSWORD: ${{ secrets.KEYSTORE_STOREPASSWORD }}
+          KEYSTORE_KEYALIAS: ${{ secrets.KEYSTORE_KEYALIAS }}
+          KEYSTORE_KEYPASSWORD: ${{ secrets.KEYSTORE_KEYPASSWORD }}
+        run: |
+          set -euo pipefail
+          test -n "$KEYSTORE_BASE64"
+          mkdir -p keystore
+          echo "$KEYSTORE_BASE64" | base64 -d > keystore/huxiao-wol-release.jks
+          cat > keystore/keystore.properties <<EOF
+          storePassword=$KEYSTORE_STOREPASSWORD
+          keyAlias=$KEYSTORE_KEYALIAS
+          keyPassword=$KEYSTORE_KEYPASSWORD
+          EOF
+          ls -l keystore/
       - name: Build APK
         env:
           BUILD_DIR: ${{ runner.temp }}/wol-build
           APK_OUT: ${{ github.workspace }}/huxiao-wol.apk
         run: bash build.sh
+      - name: Verify signature
+        run: |
+          set -euo pipefail
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort | tail -n 1)"
+          "$APKSIGNER" verify --print-certs huxiao-wol.apk | head -5
       - uses: actions/upload-artifact@v4
         with:
           name: huxiao-wol-apk
